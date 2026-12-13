@@ -5,7 +5,9 @@ PuTTY 기반 Telnet/SSH, Xming 실행 연동, FTP 파일 관리, SSH Browser를 
 
 ## 다운로드
 
-**[Windows x64 실행파일 ZIP 다운로드](https://github.com/zenkac/CustumPutty/releases/download/v1.8.4/EquipLink-v1.8.4-Windows-x64.zip)** · [릴리스 목록](https://github.com/zenkac/CustumPutty/releases)
+**[Windows x64 실행파일 ZIP 다운로드](https://github.com/zenkac/CustumPutty/releases/download/v1.8.5/EquipLink-v1.8.5-Windows-x64.zip)** · [릴리스 목록](https://github.com/zenkac/CustumPutty/releases)
+
+v1.8.5는 원격 데스크톱으로 쓰다가 PC 앞에서 다시 로그인하면 터미널을 뺀 나머지 화면이 까맣게 남던 문제를 고쳤습니다.
 
 v1.8.4는 상단 [연습]에서 vi 편집기와 리눅스 터미널 명령어를 기초 · 중급 · 고급으로 연습할 수 있게 했습니다.
 vi 는 매크로 · 레지스터 · `=` 자동 정렬 · 블록 선택 · `:colo ron` 같은 고급 기능까지, 터미널은 연습용 가상 서버에서
@@ -65,7 +67,7 @@ cd CustumPutty
 .\build.ps1 -Portable
 ```
 
-배포용 결과: `artifacts\portable-v1.8.4\EquipLink.exe`
+배포용 결과: `artifacts\portable-v1.8.5\EquipLink.exe`
 
 `src/packages.lock.json`에 의존성 버전이 기록되어 있습니다.
 `vendor/nuget`에는 앱이 사용하는 네 개의 NuGet 패키지가 포함되어 있습니다.

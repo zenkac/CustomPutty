@@ -1,4 +1,4 @@
-﻿EquipLink 1.8.4 — Windows 설비 터미널 · FTP · SSH Browser
+﻿EquipLink 1.8.5 — Windows 설비 터미널 · FTP · SSH Browser
 =====================================================
 
 업데이트
@@ -6,6 +6,15 @@
 기존 EquipLink를 종료하고 ZIP의 압축을 푼 뒤 EquipLink.exe를 실행하세요.
 설비·FTP 사이트맵·저장된 로그인 정보·테마를 그대로 읽습니다.
 settings.json을 삭제하거나 다시 가져올 필요가 없습니다.
+
+1.8.5 원격 데스크톱 전환 후 검은 화면 수정
+------------------------------------------
+- 원격 데스크톱으로 PC를 쓰다가 끊고 PC 앞에서 다시 로그인하면 터미널을 뺀 나머지 화면
+  (메뉴 · 설비 목록 · FTP · 연습)이 까맣게 남아 조작할 수 없던 문제를 고쳤습니다.
+  화면을 그래픽카드(Direct3D) 대신 소프트웨어로 그려 세션이 바뀌어도 화면이 사라지지 않습니다.
+- 원격 ↔ PC 전환, 잠금 해제, 디스플레이 변경이 일어나면 창을 다시 그리고 터미널을 칸 크기에
+  다시 맞춥니다. 이런 일이 있을 때마다 설정 폴더의 display-events.log 에 기록합니다.
+- 기능 동작과 저장 형식은 1.8.4와 같습니다. 기존 설정을 그대로 사용합니다.
 
 1.8.4 [연습] vi 고급 · 터미널 명령어 연습 · FTP 더블클릭 수정
 -------------------------------------------------------------
@@ -358,7 +367,7 @@ Ctrl+Enter           명령 입력창의 내용을 현재 터미널에 실행
 실행
 ----
 배포 ZIP의 압축을 푼 뒤 같은 폴더의 EquipLink.exe를 실행하세요.
-원본 작업 폴더에서는 artifacts\portable-v1.8.4\EquipLink.exe에 있습니다.
+원본 작업 폴더에서는 artifacts\portable-v1.8.5\EquipLink.exe에 있습니다.
 설치와 별도 .NET 런타임이 필요 없는 Windows x64 프로그램입니다.
 Windows 10/11 x64를 대상으로 만들었습니다. 관리자 권한은 필요하지 않습니다.
 공식 PuTTY 0.85 엔진이 실행 파일에 포함되어 있습니다.
@@ -515,7 +524,7 @@ EquipLink는 PuTTY/Xming/MobaXterm 개발사의 공식 제품이 아닙니다.
 소스 빌드
 ---------
 .NET 10 SDK가 있는 Windows에서 프로젝트 폴더의 build.ps1 -Portable 실행.
-소스: src\  /  결과: artifacts\portable-v1.8.4\EquipLink.exe
+소스: src\  /  결과: artifacts\portable-v1.8.5\EquipLink.exe
 WPF와 내장 PuTTY를 사용하며 SFTP는 SSH.NET 2026.0.0을 사용합니다. NuGet 버전은 src\packages.lock.json에 기록됩니다.
 
 
