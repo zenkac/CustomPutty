@@ -41,6 +41,7 @@ public sealed partial class MainWindow : Window
     public MainWindow(AppStore data,bool preview=false)
     {
         Ui.ApplyWindowTheme(this);
+        Activated+=(_,_)=>RenderRecovery.OnActivated();
         store=data;ftpSession=new(store);ftpQueue=new(store);this.preview=preview;Title="EquipLink "+AppVersion+" · 설비 워크스페이스";Width=1440;Height=940;MinWidth=900;MinHeight=560;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         root.Background=Ui.Brush("#111923");root.ColumnDefinitions.Add(new(){Width=new GridLength(224)});root.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});root.RowDefinitions.Add(new(){Height=GridLength.Auto});
@@ -247,6 +248,8 @@ public sealed partial class MainWindow : Window
     internal async Task<SessionPane> ConnectForTestAsync(Equipment e){await ConnectSafeAsync(e);return sessions[^1];}
     internal void QuickConnectForTest()=>QuickConnectDialog();
     internal void ShowHomeForTest()=>ShowHome();internal void ShowSessionForTest(SessionPane p)=>ShowSession(p);internal void SetLayoutForTest(string mode)=>SetLayout(mode);
+    /// <summary>Fit every embedded PuTTY window to its pane again (after a session or display change).</summary>
+    internal void RefreshTerminalViewports(){foreach(var pane in sessions)pane.Host.RefreshViewport();}
     internal IReadOnlyList<SessionPane> VisiblePanesForTest=>showingHome?[]:zoomed!=null?[zoomed]:slots.ToArray();internal SessionPane? ActiveForTest=>active;internal bool FocusModeForTest=>focusMode;internal double SidebarWidthForTest=>root.ColumnDefinitions[0].Width.Value;
     internal void ToggleSidebarForTest()=>ToggleSidebar();internal void ToggleFocusForTest()=>ToggleFocus();internal void ToggleZoomForTest(SessionPane p)=>ToggleZoom(p);internal void CloseForTest(SessionPane p)=>CloseTab(p,false);
 }

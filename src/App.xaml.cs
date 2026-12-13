@@ -13,6 +13,8 @@ public partial class App : Application
     {
         base.OnStartup(e);
         IsTesting = e.Args.Any(a => a.StartsWith("--"));
+        // Before any window exists: keeps the UI drawable across remote desktop session switches.
+        RenderRecovery.Install(this);
         DispatcherUnhandledException += (_, args) =>
         {
             try { File.AppendAllText(Path.Combine(AppPaths.Root, "errors.log"), DateTime.Now + " " + args.Exception + Environment.NewLine); } catch { }

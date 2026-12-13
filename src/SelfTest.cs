@@ -282,6 +282,17 @@ public static class SelfTest
 
             window.SetLayoutForTest("single");await Settle();CheckGeometry("Return to single view",1,1,1);CheckAlive("Returning to single view retains background connections");
             PreviewCapture.Save(window,Path.Combine(AppPaths.Root,"workspace-single.png"));
+
+            // Remote desktop: moving the session between RDP and the local console must not leave the UI black.
+            Check("The UI renders in software so a remote desktop switch cannot lose a Direct3D device",RenderOptions.ProcessRenderMode==System.Windows.Interop.RenderMode.SoftwareOnly);
+            var beforeRecovery=window.VisiblePanesForTest.Select(p=>(p.Host.TerminalHandle,p.Host.ClientSizePixels)).ToArray();int recoveries=RenderRecovery.Recoveries;
+            RenderRecovery.Schedule("session ConsoleConnect (test)");await Task.Delay(3300);await Settle();
+            Check("A console reconnect rebuilds and repaints the windows three times",RenderRecovery.Recoveries>=recoveries+3 && (PresentationSource.FromVisual(window) as System.Windows.Interop.HwndSource)?.CompositionTarget?.RenderMode==System.Windows.Interop.RenderMode.SoftwareOnly);
+            Check("Repainting keeps every terminal window, process and size",window.VisiblePanesForTest.Select(p=>(p.Host.TerminalHandle,p.Host.ClientSizePixels)).SequenceEqual(beforeRecovery) && window.VisiblePanesForTest.All(p=>p.Host.HasProcess));
+            RenderRecovery.Schedule("display change (test)");await Dispatcher.CurrentDispatcher.InvokeAsync(()=>{},DispatcherPriority.ApplicationIdle);RenderRecovery.OnActivated();await Settle();
+            Check("Returning to the window finishes a pending repaint",RenderRecovery.LastReason=="activated after a session change");
+            await Task.Delay(2700);await Settle();
+            PreviewCapture.Save(window,Path.Combine(AppPaths.Root,"workspace-after-reconnect.png"));
             foreach(var fixture in fixtures.Where(f=>!f.Closed))
             {
                 window.ShowSessionForTest(fixture.Pane);await Settle();string reconnectMarker="STILL_LIVE_"+Guid.NewGuid().ToString("N");
