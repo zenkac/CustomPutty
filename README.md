@@ -1,11 +1,11 @@
-# CustumPutty
+# CustomPutty
 
 Windows용 설비 터미널 **EquipLink**의 소스 코드와 실행파일을 제공합니다.
 PuTTY 기반 Telnet/SSH, Xming 실행 연동, FTP 파일 관리, SSH Browser를 한 프로그램에서 사용할 수 있습니다.
 
 ## 다운로드
 
-**[Windows x64 실행파일 ZIP 다운로드](https://github.com/zenkac/CustumPutty/releases/download/v1.8.5/EquipLink-v1.8.5-Windows-x64.zip)** · [릴리스 목록](https://github.com/zenkac/CustumPutty/releases)
+**[Windows x64 실행파일 ZIP 다운로드](https://github.com/zenkac/CustomPutty/releases/download/v1.8.5/EquipLink-v1.8.5-Windows-x64.zip)** · [릴리스 목록](https://github.com/zenkac/CustomPutty/releases)
 
 v1.8.5는 원격 데스크톱으로 쓰다가 PC 앞에서 다시 로그인하면 터미널을 뺀 나머지 화면이 까맣게 남던 문제를 고쳤습니다.
 
@@ -24,8 +24,8 @@ FTP 화면에서 폴더 트리를 읽는 중에도 더블클릭 다운로드가 
 소스만 필요하다면 **Code → Download ZIP**을 선택하거나 아래 명령으로 복제하세요.
 
 ```powershell
-git clone https://github.com/zenkac/CustumPutty.git
-cd CustumPutty
+git clone https://github.com/zenkac/CustomPutty.git
+cd CustomPutty
 ```
 
 ## 주요 기능
