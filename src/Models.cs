@@ -102,7 +102,7 @@ public sealed class RecentConnection
 public static class AppPaths
 {
     public static string? OverrideRoot { get; set; }
-    public static string Root => OverrideRoot ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"EquipLink");
+    public static string Root => OverrideRoot ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),Product.DataFolder);
     public static string Logs => Path.Combine(Root,"logs");
     public static string Config => Path.Combine(Root,"settings.json");
 }

@@ -18,7 +18,7 @@ public sealed partial class FtpWorkspace
         var panel=new Grid();panel.RowDefinitions.Add(new(){Height=GridLength.Auto});panel.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         var row=new DockPanel{Margin=new Thickness(12,11,10,8),MinHeight=29};
         sourceBrowse=Ui.AsyncToolButton("폴더 선택",BrowseLocalAsync,"내 PC 폴더 열기");sourceBrowse.Margin=new Thickness(5,0,0,0);sourceBrowse.Height=25;sourceBrowse.MinHeight=24;DockPanel.SetDock(sourceBrowse,Dock.Right);row.Children.Add(sourceBrowse);
-        sourceChoice.Name="FtpSourceChoice";sourceChoice.MinHeight=29;sourceChoice.FontSize=11;sourceChoice.ToolTip="내 PC 또는 열린 터미널의 FTP 명령 도우미 · 경유 설비는 해당 탭의 현재 접속 위치에서 작업";row.Children.Add(sourceChoice);panel.Children.Add(row);
+        sourceChoice.Name="FtpSourceChoice";Ui.Named(sourceChoice,"FTP 작업 위치");sourceChoice.MinHeight=29;sourceChoice.FontSize=11;sourceChoice.ToolTip="내 PC 또는 열린 터미널의 FTP 명령 도우미 · 경유 설비는 해당 탭의 현재 접속 위치에서 작업";row.Children.Add(sourceChoice);panel.Children.Add(row);
         pcFilePane=BuildFilePane(false);panel.Children.Add(pcFilePane);SetRow(pcFilePane,1);
         terminalHelper=new TerminalFtpHelper(owner);helperView=new ScrollViewer{Content=terminalHelper,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Visibility=Visibility.Collapsed};panel.Children.Add(helperView);SetRow(helperView,1);
         RefreshTerminalTargets();sourceChoice.DropDownOpened+=(_,_)=>RefreshTerminalTargets();

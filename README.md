@@ -3,9 +3,15 @@
 Windows용 설비 터미널 **EquipLink**의 소스 코드와 실행파일을 제공합니다.
 PuTTY 기반 Telnet/SSH, Xming 실행 연동, FTP 파일 관리, SSH Browser를 한 프로그램에서 사용할 수 있습니다.
 
+[MIT 라이선스](LICENSE)로 공개합니다. 누구나 자기 업무에 맞게 고쳐 쓰고 고친 버전을 나눠 줄 수 있습니다.
+방법은 [고쳐 쓰기 안내](CUSTOMIZING.md)를 참고하세요.
+
 ## 다운로드
 
-**[Windows x64 실행파일 ZIP 다운로드](https://github.com/zenkac/CustomPutty/releases/download/v1.8.5/EquipLink-v1.8.5-Windows-x64.zip)** · [릴리스 목록](https://github.com/zenkac/CustomPutty/releases)
+**[Windows x64 실행파일 ZIP 다운로드](https://github.com/zenkac/CustomPutty/releases/download/v1.8.6/EquipLink-v1.8.6-Windows-x64.zip)** · [릴리스 목록](https://github.com/zenkac/CustomPutty/releases)
+
+v1.8.6은 MIT 라이선스로 공개하고, 고쳐 쓰기 안내([CUSTOMIZING.md](CUSTOMIZING.md))를 더했습니다.
+스크립트와 AI가 설비 목록·세션 로그를 JSON으로 읽는 `EquipLink-cli.cmd`와, 모든 버튼·입력칸에 붙인 화면 이름도 들어 있습니다.
 
 v1.8.5는 원격 데스크톱으로 쓰다가 PC 앞에서 다시 로그인하면 터미널을 뺀 나머지 화면이 까맣게 남던 문제를 고쳤습니다.
 
@@ -53,6 +59,26 @@ cd CustomPutty
 설비2의 파일 목록·전송 상태는 터미널에서 확인하는 방식이며, 앱의 전송 대기열에 연동되지 않습니다.
 상세한 순서와 설정은 [사용설명서](README.txt)를 참고하세요.
 
+## AI·스크립트 연동
+
+`EquipLink.exe` 옆의 `EquipLink-cli.cmd`로 설비 목록, FTP 사이트, 세션 로그 같은 데이터를 JSON으로 읽을 수 있습니다.
+읽기 전용이라 설정을 바꾸거나 설비에 접속하지 않으며, 저장된 비밀번호는 출력하지 않습니다.
+
+```powershell
+.\EquipLink-cli.cmd equipment --group ETCH
+.\EquipLink-cli.cmd log-tail --file "ETCH_01_20261217_093000_a1b2c3.log" --lines 100
+(.\EquipLink-cli.cmd equipment | ConvertFrom-Json).data | Format-Table name, host, protocol
+```
+
+화면의 버튼·입력칸·목록에는 UI Automation 이름과 ID가 있어 화면 조작형 AI도 찾을 수 있습니다.
+명령 목록, 종료 코드, 안전 규칙은 [AGENTS.md](AGENTS.md)에 정리했습니다.
+
+## 직접 고쳐 쓰기
+
+소스를 받아 화면, 기본 명령 모음, 테마, 연습 과제를 바꾸고 직접 빌드할 수 있습니다.
+고친 버전을 동료에게 나눠 줄 때는 `src/Product.cs`의 이름과 데이터 폴더를 바꿔 원본 설정과 섞이지 않게 하세요.
+코드 지도, 자주 하는 개조, 사내망 빌드, 원본 업데이트 받는 법은 [CUSTOMIZING.md](CUSTOMIZING.md)에 있습니다.
+
 ## 개발 환경 및 빌드
 
 - Windows x64
@@ -67,11 +93,13 @@ cd CustomPutty
 .\build.ps1 -Portable
 ```
 
-배포용 결과: `artifacts\portable-v1.8.5\EquipLink.exe`
+배포용 결과: `artifacts\portable-v<버전>\` (버전은 `src/EquipLink.csproj`의 `<Version>`).
+`EquipLink.exe` 옆에 `EquipLink-cli.cmd`, `LICENSE.txt`, 외부 구성요소 고지문이 함께 생깁니다.
 
 `src/packages.lock.json`에 의존성 버전이 기록되어 있습니다.
 `vendor/nuget`에는 앱이 사용하는 네 개의 NuGet 패키지가 포함되어 있습니다.
-SDK·런타임 팩이 설치되어 있지 않다면 최초 복원 시 인터넷 연결이 필요할 수 있습니다.
+.NET 런타임 팩은 첫 빌드 때 nuget.org에서 받으므로 인터넷 연결이 필요합니다.
+인터넷이 막힌 PC에서 빌드하는 방법은 [CUSTOMIZING.md](CUSTOMIZING.md#2-빌드와-실행)를 참고하세요.
 
 ## 테스트
 
@@ -79,6 +107,12 @@ SDK·런타임 팩이 설치되어 있지 않다면 최초 복원 시 인터넷 
 
 ```powershell
 .\tests\test.ps1
+```
+
+JSON 명령줄과 화면 컨트롤 이름 검사는 다음과 같이 실행합니다.
+
+```powershell
+.\tests\test.ps1 -Suite cli,a11y
 ```
 
 SSH/SFTP 및 로그인 검사는 Python과 Paramiko가 추가로 필요합니다.
@@ -104,7 +138,11 @@ ZIP 안에 최종 실행파일의 검증 결과와 SHA-256이 포함되어 있�
 | `vendor/` | 공식 PuTTY 실행파일 및 빌드 의존성 |
 | `licenses/` | 포함된 외부 구성요소의 라이선스와 고지 |
 | `README.txt` | 상세 사용설명서 |
+| `CUSTOMIZING.md` | 고쳐 쓰기 안내 |
+| `AGENTS.md` | AI 도구용 안내 (구조, 규칙, 안전 규칙) |
+| `LICENSE` | EquipLink 라이선스 (MIT) |
 
+EquipLink 자체는 [MIT 라이선스](LICENSE)입니다.
 PuTTY 0.85, .NET, SSH.NET 등의 고지는 [THIRD-PARTY-SOFTWARE](licenses/THIRD-PARTY-SOFTWARE.txt)를 참고하세요.
 Xming/VcXsrv는 배포본에 포함되지 않습니다. 기존 설치를 연결해서 사용합니다.
 이 프로젝트는 PuTTY/Xming/MobaXterm 개발사의 공식 제품이 아닙니다.

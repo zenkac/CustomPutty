@@ -27,6 +27,7 @@ public sealed partial class FtpWorkspace : Grid,IDisposable
     {
         this.owner=owner;this.store=store;this.session=session;this.queue=queue;terminalTargets=targets??(()=>[]);iconView=store.Settings.FtpIconView;Background=Ui.Brush("#111923");
         sites.Name="FtpSites";localFiles.Name="FtpLocalFiles";remoteFiles.Name="FtpRemoteFiles";localAddress.Name="FtpLocalAddress";remoteAddress.Name="FtpRemoteAddress";
+        Ui.Named(sites,"FTP 사이트 목록");Ui.Named(localFiles,"내 PC 파일 목록");Ui.Named(remoteFiles,"서버 파일 목록");Ui.Named(localAddress,"내 PC 경로");Ui.Named(remoteAddress,"서버 경로");Ui.Named(siteSearch,"FTP 사이트 검색","FtpSiteSearch");
         RowDefinitions.Add(new(){Height=GridLength.Auto});RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});RowDefinitions.Add(new(){Height=GridLength.Auto});
         connectButton=Ui.AsyncToolButton("접속하기",QuickConnectAsync,"IP · ID · 비밀번호로 FTP 연결",true);
         disconnectButton=Ui.ToolButton("접속 해제",session.Disconnect,"파일 탐색 연결 해제 · 전송 대기열은 유지됩니다");
@@ -48,13 +49,13 @@ public sealed partial class FtpWorkspace : Grid,IDisposable
         // so the folder tree directly follows it instead of floating mid-panel.
         var navigation=new Grid{Margin=new Thickness(12,12,10,8)};foreach(var height in new[]{GridLength.Auto,GridLength.Auto,GridLength.Auto,GridLength.Auto,new GridLength(1,GridUnitType.Star)})navigation.RowDefinitions.Add(new(){Height=height});
         navigation.RowDefinitions[4].MinHeight=60;sites.MinHeight=40;navigation.SizeChanged+=(_,_)=>sites.MaxHeight=Math.Max(40,Math.Min(navigation.ActualHeight*.4,navigation.ActualHeight-230));
-        var addSite=Ui.ToolButton("",AddSite,"FTP 사이트 추가");addSite.Content=Ui.Glyph("\uE710",12);addSite.Width=28;addSite.Margin=new Thickness(0);System.Windows.Automation.AutomationProperties.SetName(addSite,"FTP 사이트 추가");
-        var siteMenu=Ui.ToolButton("",ShowSiteMenu,"선택한 FTP 사이트 편집 / 삭제");siteMenu.Content=Ui.Glyph("\uE712",14);siteMenu.Width=28;siteMenu.Margin=new Thickness(0);System.Windows.Automation.AutomationProperties.SetName(siteMenu,"사이트 메뉴");
+        var addSite=Ui.ToolButton("",AddSite,"FTP 사이트 추가");addSite.Content=Ui.Glyph("\uE710",12);addSite.Width=28;addSite.Margin=new Thickness(0);System.Windows.Automation.AutomationProperties.SetName(addSite,"FTP 사이트 추가");addSite.Name="AddFtpSiteButton";
+        var siteMenu=Ui.ToolButton("",ShowSiteMenu,"선택한 FTP 사이트 편집 / 삭제");siteMenu.Content=Ui.Glyph("\uE712",14);siteMenu.Width=28;siteMenu.Margin=new Thickness(0);System.Windows.Automation.AutomationProperties.SetName(siteMenu,"사이트 메뉴");siteMenu.Name="FtpSiteMenuButton";
         var siteHeading=new DockPanel();var siteActions=Ui.Row(addSite,siteMenu);DockPanel.SetDock(siteActions,Dock.Right);siteHeading.Children.Add(siteActions);var siteTitle=Ui.Text("사이트맵",13,"#DCE5F0",true);siteTitle.VerticalAlignment=VerticalAlignment.Center;siteHeading.Children.Add(siteTitle);navigation.Children.Add(siteHeading);
         siteSearch.MinHeight=29;siteSearch.FontSize=11;siteSearch.ToolTip="사이트 이름 · IP 검색";siteSearch.TextChanged+=(_,_)=>RefreshSites();var siteSearchField=Ui.WithPlaceholder(siteSearch,"사이트 · IP 검색");siteSearchField.Margin=new Thickness(0,8,0,8);navigation.Children.Add(siteSearchField);SetRow(siteSearchField,1);
         navigation.Children.Add(sites);SetRow(sites,2);sites.MouseDoubleClick+=async (_,_)=>{if(sites.SelectedItem is ListBoxItem item&&item.IsMouseOver&&item.Tag is FtpSite site)await ConnectSavedSafeAsync(site);};sites.KeyDown+=async (_,e)=>{if(e.Key==Key.Enter&&SelectedSite!=null){e.Handled=true;await ConnectSavedSafeAsync(SelectedSite);}};
         var treeHeading=BuildTreeChoice();navigation.Children.Add(treeHeading);SetRow(treeHeading,3);
-        folderTree=new FtpFolderTree(session,NavigateRemoteSafeAsync){Name="FtpDirectoryTree"};navigation.Children.Add(folderTree);SetRow(folderTree,4);
+        folderTree=Ui.Named(new FtpFolderTree(session,NavigateRemoteSafeAsync),"서버 폴더 트리","FtpDirectoryTree");navigation.Children.Add(folderTree);SetRow(folderTree,4);
         localFolderTree=new LocalFolderTree(folderTree.ItemContainerStyle,NavigateLocalSafeAsync){Name="FtpLocalDirectoryTree",Visibility=Visibility.Collapsed};navigation.Children.Add(localFolderTree);SetRow(localFolderTree,4);
         body.Children.Add(new Border{Background=Ui.Brush("#17212D"),Child=navigation});var navSplitter=Splitter();body.Children.Add(navSplitter);SetColumn(navSplitter,1);
         filePaneHost.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star),MinWidth=150});filePaneHost.ColumnDefinitions.Add(new(){Width=new GridLength(5)});filePaneHost.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star),MinWidth=150});

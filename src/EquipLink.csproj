@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>EquipLink</AssemblyName>
     <RootNamespace>EquipLink</RootNamespace>
-    <Version>1.8.5</Version>
+    <Version>1.8.6</Version>
     <RestorePackagesPath>..\vendor\.packages</RestorePackagesPath>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -23,6 +23,11 @@
     <PackageReference Include="SSH.NET" Version="2026.0.0" />
     <EmbeddedResource Include="..\vendor\putty.exe" LogicalName="EquipLink.putty.exe" />
     <EmbeddedResource Include="..\vendor\LICENCE" LogicalName="EquipLink.PuTTY-LICENCE.txt" />
+    <!-- Console wrapper for the read-only JSON CLI: shells wait for it, unlike the window program itself. -->
+    <None Update="EquipLink-cli.cmd" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- The app's own MIT license and every third-party notice ship next to the EXE in every build. -->
+    <None Include="..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="..\licenses\*.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>
 

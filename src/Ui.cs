@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Runtime.InteropServices;
@@ -68,12 +69,30 @@ public static class Ui
     }
     public static Button ToolButton(string text,Action action,string? tip=null,bool primary=false)
     {
-        var button=CreateButton(text,primary,true);button.ToolTip=tip;button.Click+=(_,_)=>action();return button;
+        var button=CreateButton(text,primary,true);Describe(button,text,tip);button.Click+=(_,_)=>action();return button;
     }
     public static Button AsyncToolButton(string text,Func<Task> action,string? tip=null,bool primary=false)
     {
-        var button=CreateButton(text,primary,true);button.ToolTip=tip;
+        var button=CreateButton(text,primary,true);Describe(button,text,tip);
         button.Click+=async (_,_)=>{button.IsEnabled=false;try{await action();}catch(Exception exception){Error(exception);}finally{button.IsEnabled=true;}};return button;
+    }
+    /// <summary>
+    /// The tooltip becomes the automation help text. An icon-only button (no text) is named after
+    /// its tooltip up to the first " · ", so screen readers and desktop agents can find it.
+    /// </summary>
+    private static void Describe(Button button,string text,string? tip)
+    {
+        button.ToolTip=tip;
+        if(string.IsNullOrWhiteSpace(tip))return;
+        AutomationProperties.SetHelpText(button,tip);
+        if(string.IsNullOrWhiteSpace(text))AutomationProperties.SetName(button,tip.Split(" · ")[0].Trim());
+    }
+    /// <summary>Sets the name read by screen readers and UI Automation, and optionally a stable automation ID (the element name).</summary>
+    public static T Named<T>(T element,string name,string? automationId=null) where T:FrameworkElement
+    {
+        AutomationProperties.SetName(element,name);
+        if(automationId!=null)element.Name=automationId;
+        return element;
     }
     public static TextBox Input(string text="",bool multiline=false) => new(){Text=text,AcceptsReturn=multiline,TextWrapping=multiline?TextWrapping.Wrap:TextWrapping.NoWrap,VerticalScrollBarVisibility=multiline?ScrollBarVisibility.Auto:ScrollBarVisibility.Hidden,VerticalContentAlignment=multiline?VerticalAlignment.Top:VerticalAlignment.Center,MinHeight=multiline?78:32};
     public static ComboBox Select(IEnumerable<string> values,string selected)
@@ -81,6 +100,7 @@ public static class Ui
     public static FrameworkElement Field(string label,FrameworkElement input,string? hint=null)
     {
         var title=Text(label,12,"#AAB8C8",true); title.Margin=new Thickness(0,0,0,6);
+        if(string.IsNullOrEmpty(AutomationProperties.GetName(input)))AutomationProperties.SetName(input,label);
         var panel=Stack(title,input); panel.Margin=new Thickness(0,0,0,14);
         if(hint!=null){var help=Text(hint,11,"#8797AA");help.Margin=new Thickness(0,5,0,0);panel.Children.Add(help);} return panel;
     }
@@ -103,6 +123,7 @@ public static class Ui
     /// <summary>Overlay a hint that disappears while the box has text.</summary>
     public static Grid WithPlaceholder(TextBox box,string hint)
     {
+        if(string.IsNullOrEmpty(AutomationProperties.GetName(box)))AutomationProperties.SetName(box,hint);
         var grid=new Grid();grid.Children.Add(box);var watermark=Text(hint,box.FontSize>0?box.FontSize:11,"#687B91");watermark.TextWrapping=TextWrapping.NoWrap;watermark.Margin=new Thickness(10,0,0,0);watermark.VerticalAlignment=VerticalAlignment.Center;watermark.IsHitTestVisible=false;grid.Children.Add(watermark);
         void Update()=>watermark.Visibility=box.Text.Length==0?Visibility.Visible:Visibility.Collapsed;box.TextChanged+=(_,_)=>Update();Update();return grid;
     }
@@ -123,7 +144,7 @@ public static class Ui
     {
         if(App.IsTesting)throw exception;
         var owner=Application.Current?.Windows.OfType<Window>().FirstOrDefault(w=>w.IsActive&&w.IsVisible)??Application.Current?.MainWindow;
-        if(owner==null||!owner.IsVisible){MessageBox.Show(exception.Message,"EquipLink",MessageBoxButton.OK,MessageBoxImage.Warning);return;}
+        if(owner==null||!owner.IsVisible){MessageBox.Show(exception.Message,Product.Name,MessageBoxButton.OK,MessageBoxImage.Warning);return;}
         Dialogs.Notice(owner,"확인이 필요합니다",exception.Message);
     }
     public static void Copy(string text) { try{Clipboard.SetText(text);}catch(Exception exception){Error(exception);} }

@@ -53,12 +53,12 @@ public sealed partial class MainWindow
     }
     private void ExportSettings()
     {
-        var dialog=new SaveFileDialog{FileName="EquipLink-backup-"+DateTime.Now.ToString("yyyyMMdd")+".json",Filter="EquipLink 백업|*.json"};
+        var dialog=new SaveFileDialog{FileName=Product.Name+"-backup-"+DateTime.Now.ToString("yyyyMMdd")+".json",Filter=Product.Name+" 백업|*.json"};
         if(dialog.ShowDialog(this)!=true)return;try{File.WriteAllText(dialog.FileName,store.ExportJson());SetStatus("설비·FTP 사이트·설정·명령 모음을 백업했습니다. 저장된 비밀번호는 제외됩니다.");}catch(Exception exception){Ui.Error(exception);}
     }
     private void ImportSettings()
     {
-        var picker=new OpenFileDialog{Filter="EquipLink 백업|*.json"};if(picker.ShowDialog(this)!=true)return;
+        var picker=new OpenFileDialog{Filter=Product.Name+" 백업|*.json"};if(picker.ShowDialog(this)!=true)return;
         try
         {
             if(new FileInfo(picker.FileName).Length>10_000_000)throw new InvalidDataException("백업 파일이 너무 큽니다.");

@@ -203,6 +203,9 @@ public static class SelfTest
             Check("Full workspace xterm action sends the requested command through PuTTY",true);
             window.ShowHomeForTest();await Settle();window.ShowSessionForTest(first.Pane);await Settle();
             CheckAlive("Full workspace home/session switching retains the connection");
+            var unnamed=AccessibilityTests.Unnamed(window).ToList();
+            foreach(var item in unnamed)report.AppendLine("DIAGNOSTIC: unnamed control in a connected session: "+item);
+            Check("Every control around a connected session has an automation name",unnamed.Count==0);
             data.Settings.PcAddress="192.0.2.101";await first.Pane.OpenXtermForTestAsync();await first.ExpectAsync("xterm -display 192.0.2.101:0.0 &");
             Check("PC IP changes apply to an already-open Telnet session",true);
 

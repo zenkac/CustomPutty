@@ -1,4 +1,7 @@
-EquipLink 1.8.1 — third-party software
+EquipLink — license and third-party software
+
+EquipLink itself — MIT. LICENSE.txt
+https://github.com/zenkac/CustomPutty
 
 PuTTY 0.85 — MIT. PuTTY-LICENCE.txt
 https://www.chiark.greenend.org.uk/~sgtatham/putty/releases/0.85.html

@@ -4,9 +4,13 @@ param(
 )
 $ErrorActionPreference='Stop'
 $taskRoot=Split-Path -Parent $PSScriptRoot
-if(-not $Executable){$Executable=Join-Path $taskRoot 'artifacts\portable-v1.8.5\EquipLink.exe'}
+if(-not $Executable){
+    # Default: the portable build of the version in src\EquipLink.csproj (same folder build.ps1 -Portable writes).
+    $taskVersion=([xml](Get-Content -Raw -LiteralPath (Join-Path $taskRoot 'src\EquipLink.csproj'))).Project.PropertyGroup.Version|Where-Object{$_}|Select-Object -First 1
+    $Executable=Join-Path $taskRoot "artifacts\portable-v$taskVersion\EquipLink.exe"
+}
 $taskExe=(Resolve-Path -LiteralPath $Executable).Path
-$taskAllowed=@('self','dialog','login','smoke','focus','theme','ftp','ftp-tools','ftp-ui','ftp-drag','ftp-explorer','ftp-delete','sftp','vi','shell')
+$taskAllowed=@('self','dialog','login','smoke','focus','theme','ftp','ftp-tools','ftp-ui','ftp-drag','ftp-explorer','ftp-delete','sftp','vi','shell','cli','a11y')
 $taskPreviousFixture=$env:EQUIPLINK_SFTP_FIXTURE
 $env:EQUIPLINK_SFTP_FIXTURE=Join-Path $PSScriptRoot 'sftp-fixture.py'
 $taskRun=Get-Date -Format 'yyyyMMdd-HHmmss-fff'

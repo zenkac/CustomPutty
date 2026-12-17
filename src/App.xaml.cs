@@ -12,13 +12,20 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args.Length > 0 && e.Args[0].Equals("--cli", StringComparison.OrdinalIgnoreCase))
+        {
+            // Read-only JSON command line for scripts and AI agents; never opens a window.
+            IsTesting = true;
+            Shutdown(Cli.Execute(e.Args[1..]));
+            return;
+        }
         IsTesting = e.Args.Any(a => a.StartsWith("--"));
         // Before any window exists: keeps the UI drawable across remote desktop session switches.
         RenderRecovery.Install(this);
         DispatcherUnhandledException += (_, args) =>
         {
             try { File.AppendAllText(Path.Combine(AppPaths.Root, "errors.log"), DateTime.Now + " " + args.Exception + Environment.NewLine); } catch { }
-            if (!IsTesting) MessageBox.Show("작업을 완료하지 못했습니다.\n" + args.Exception.Message, "EquipLink", MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (!IsTesting) MessageBox.Show("작업을 완료하지 못했습니다.\n" + args.Exception.Message, Product.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
             args.Handled = true;
         };
         try
@@ -41,6 +48,18 @@ public partial class App : Application
                 AppPaths.OverrideRoot=Path.GetFullPath(e.Args.ElementAtOrDefault(1)??"vi-test-data");
                 Directory.CreateDirectory(AppPaths.Root);ShutdownMode=ShutdownMode.OnExplicitShutdown;
                 await ViTests.RunAsync();Shutdown(0);return;
+            }
+            if(e.Args.Contains("--a11y-test"))
+            {
+                AppPaths.OverrideRoot=Path.GetFullPath(e.Args.ElementAtOrDefault(1)??"a11y-test-data");
+                Directory.CreateDirectory(AppPaths.Root);ShutdownMode=ShutdownMode.OnExplicitShutdown;
+                await AccessibilityTests.RunAsync();Shutdown(0);return;
+            }
+            if(e.Args.Contains("--cli-test"))
+            {
+                AppPaths.OverrideRoot=Path.GetFullPath(e.Args.ElementAtOrDefault(1)??"cli-test-data");
+                Directory.CreateDirectory(AppPaths.Root);ShutdownMode=ShutdownMode.OnExplicitShutdown;
+                CliTests.Run();Shutdown(0);return;
             }
             if(e.Args.Contains("--shell-test"))
             {
@@ -134,11 +153,10 @@ public partial class App : Application
                 using var output = File.Create(Path.GetFullPath(e.Args.ElementAtOrDefault(1) ?? "preview.png")); encoder.Save(output);
                 Shutdown(0); return;
             }
-            var mutexId=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(AppPaths.Root.ToUpperInvariant())))[..16];
-            instanceMutex=new Mutex(true,@"Local\EquipLink-"+mutexId,out bool created);
+            instanceMutex=new Mutex(true,InstanceMutexName(AppPaths.Root),out bool created);
             if(!created)
             {
-                foreach(var process in System.Diagnostics.Process.GetProcessesByName("EquipLink"))
+                foreach(var process in System.Diagnostics.Process.GetProcessesByName(System.Diagnostics.Process.GetCurrentProcess().ProcessName))
                     if(process.Id!=Environment.ProcessId && process.MainWindowHandle!=IntPtr.Zero){Native.ShowWindow(process.MainWindowHandle,9);Native.SetForegroundWindow(process.MainWindowHandle);break;}
                 Shutdown(0);return;
             }
@@ -150,11 +168,19 @@ public partial class App : Application
         catch (Exception exception)
         {
             try { Directory.CreateDirectory(AppPaths.Root); File.WriteAllText(Path.Combine(AppPaths.Root, "startup-error.txt"), exception.ToString()); } catch { }
-            if (!IsTesting) MessageBox.Show("EquipLink를 시작하지 못했습니다.\n" + exception.Message, "EquipLink", MessageBoxButton.OK, MessageBoxImage.Error);
+            if (!IsTesting) MessageBox.Show("프로그램을 시작하지 못했습니다.\n" + exception.Message, Product.Name, MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }
     protected override void OnExit(ExitEventArgs e){instanceMutex?.Dispose();base.OnExit(e);}
+    /// <summary>One workspace per data folder; the name is derived from the folder path.</summary>
+    internal static string InstanceMutexName(string root)=>@"Local\EquipLink-"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(root.ToUpperInvariant())))[..16];
+    /// <summary>True while a workspace window owns the data folder.</summary>
+    internal static bool WorkspaceRunning(string root)
+    {
+        if(!Mutex.TryOpenExisting(InstanceMutexName(root),out var mutex))return false;
+        mutex.Dispose();return true;
+    }
 }
 
 

@@ -15,7 +15,7 @@ public sealed class FormDialog : Window
     public FormDialog(Window owner,string title,int width=740,int height=780,bool compact=false)
     {
         Ui.ApplyWindowTheme(this);
-        Owner=owner;Title=title+" · EquipLink";Width=width;Height=height;MinWidth=540;MinHeight=440;WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        Owner=owner;Title=title+" · "+Product.Name;Width=width;Height=height;MinWidth=540;MinHeight=440;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         if(compact){MinWidth=360;MinHeight=0;Height=double.NaN;SizeToContent=SizeToContent.Height;ResizeMode=ResizeMode.NoResize;}
         Closed+=(_,_)=>{if(owner is MainWindow workspace)workspace.RestoreTerminalFocus();};
         if(App.IsTesting&&TestLoaded!=null){WindowStartupLocation=WindowStartupLocation.Manual;Left=-30000;Top=-30000;ShowInTaskbar=false;ShowActivated=false;Loaded+=(_,_)=>TestLoaded?.Invoke(this);}

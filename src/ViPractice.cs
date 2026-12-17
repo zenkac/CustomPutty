@@ -262,7 +262,7 @@ public sealed class PracticeWorkspace : Grid
     private readonly ViEditorView editor, shellEditorView;
     private readonly ShellView terminal;
     private readonly Grid stage = new();
-    private readonly ListBox lessons = new() { Name = "PracticeLessons" };
+    private readonly ListBox lessons = Ui.Named(new ListBox(), "연습 목록", "PracticeLessons");
     private readonly Button viTrack, shellTrack, next, solution;
     private readonly TextBlock title = Ui.Text("", 20, "#DCE5F0", true), keys = Ui.Text("", 12, "#5DD6BE", true), explain = Ui.Text("", 13, "#A8B7C9"),
         state = Ui.Text("", 12, "#8797AA", true), history = Ui.Text("", 12, "#8797AA"), hint = Ui.Text("", 12, "#E9C786"), level = Ui.Text("", 11, "#102D29", true), sheetTitle = Ui.Text("", 15, "#DCE5F0", true), sheetHint = Ui.Text("", 11, "#8797AA");

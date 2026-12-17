@@ -69,7 +69,7 @@ public static class PuttyService
                 ["Font"]="Consolas",["FontHeight"]=settings.FontSize,["FontCharSet"]=0,["FontIsBold"]=0,["FontQuality"]=3,["ScrollbackLines"]=settings.Scrollback,
                 ["TermWidth"]=100,["TermHeight"]=30,["WindowBorder"]=6,["SunkenEdge"]=0,["LockSize"]=0,["HideMousePtr"]=0,["CursorType"]=0,["BlinkCur"]=0,
                 ["ScrollBar"]=0,["ScrollBarFullScreen"]=0,
-                ["WinTitle"]=equipment.Name+" — EquipLink",["WinNameAlways"]=1,["NoRemoteWinTitle"]=1,["NoRemoteResize"]=1,
+                ["WinTitle"]=equipment.Name+" — "+Product.Name,["WinNameAlways"]=1,["NoRemoteWinTitle"]=1,["NoRemoteResize"]=1,
                 ["CloseOnExit"]=0,["WarnOnClose"]=0,["Beep"]=0,["TCPKeepalives"]=1,["PingInterval"]=0,["PingIntervalSecs"]=30,
                 ["X11Forward"]=equipment.ForwardX11?1:0,["X11Display"]="127.0.0.1:"+settings.DisplayNumber+".0",
                 ["X11AuthType"]=1,["X11AuthFile"]=settings.XAuthorityFile??"",

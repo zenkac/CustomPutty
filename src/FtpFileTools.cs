@@ -18,11 +18,11 @@ public sealed partial class FtpWorkspace
     private FrameworkElement BuildFileSearch(bool remote)
     {
         var row=new DockPanel{Margin=new Thickness(8,0,8,7)};
-        var search=remote?remoteFilter:localFilter;search.Name=remote?"FtpRemoteSearch":"FtpLocalSearch";
+        var search=remote?remoteFilter:localFilter;search.Name=remote?"FtpRemoteSearch":"FtpLocalSearch";Ui.Named(search,remote?"서버 파일 검색":"내 PC 파일 검색");
         search.FontSize=11;search.MinHeight=28;search.ToolTip="현재 폴더의 파일명 검색 · 하위 폴더는 검색하지 않습니다 · Esc로 지우기";
         var label=Ui.Text("검색",11,"#8797AA");label.VerticalAlignment=VerticalAlignment.Center;label.Margin=new Thickness(2,0,7,0);DockPanel.SetDock(label,Dock.Left);row.Children.Add(label);
         // Destructive action: separated from the search clear button and shown in a warning color.
-        var delete=Ui.AsyncToolButton("",()=>DeleteSelectionAsync(remote),"선택 항목 영구 삭제 · Delete 키");delete.Name=remote?"FtpRemoteDelete":"FtpLocalDelete";
+        var delete=Ui.AsyncToolButton("",()=>DeleteSelectionAsync(remote),"선택 항목 영구 삭제 · Delete 키");delete.Name=remote?"FtpRemoteDelete":"FtpLocalDelete";Ui.Named(delete,remote?"서버 선택 항목 삭제":"내 PC 선택 항목 삭제");
         var trash=Ui.Glyph("\uE74D",12);trash.Foreground=Ui.Brush("#E78494");trash.Margin=new Thickness(0,0,5,0);var deleteLabel=Ui.Text("삭제",12,"#E78494",true);deleteLabel.TextWrapping=TextWrapping.NoWrap;delete.Content=Ui.Row(trash,deleteLabel);
         delete.Margin=new Thickness(0);DockPanel.SetDock(delete,Dock.Right);row.Children.Add(delete);var gap=Ui.Divider(18);DockPanel.SetDock(gap,Dock.Right);row.Children.Add(gap);
         if(remote)remoteDelete=delete;else localDelete=delete;
@@ -124,7 +124,7 @@ public sealed partial class FtpWorkspace
         var details=Ui.Input(error.Message,true);details.Name="FtpDeleteErrorDetails";details.IsReadOnly=true;details.MinHeight=70;details.MaxHeight=155;details.FontSize=11;dialog.Body.Children.Add(details);
         string hint=error.GetBaseException() is FtpException{ReplyCode:550}?"서버가 요청을 거절했습니다. 표시된 단계의 접근 권한과 파일 상태를 확인해 주세요.":"원인과 대상 경로를 확인해 주세요. 연결이 끊겼다면 다시 연결한 뒤 목록을 새로고침해 실제 파일 상태를 확인하세요.";
         dialog.Body.Children.Add(Ui.Text(hint,11,"#8797AA"));
-        string diagnostic=$"EquipLink {typeof(App).Assembly.GetName().Version}\n{outcome}\n{error.Message}";
+        string diagnostic=$"{Product.Name} {typeof(App).Assembly.GetName().Version}\n{outcome}\n{error.Message}";
         var copy=Ui.Button("오류 내용 복사",()=>Ui.Copy(diagnostic));copy.Name="FtpDeleteErrorCopy";
         var close=Ui.Button("확인",()=>dialog.DialogResult=true,true);close.Name="FtpDeleteErrorClose";close.IsDefault=true;close.IsCancel=true;
         dialog.Actions.Children.Add(copy);dialog.Actions.Children.Add(close);dialog.ShowDialog();

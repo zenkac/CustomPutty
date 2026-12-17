@@ -1,4 +1,4 @@
-﻿EquipLink 1.8.5 — Windows 설비 터미널 · FTP · SSH Browser
+﻿EquipLink 1.8.6 — Windows 설비 터미널 · FTP · SSH Browser
 =====================================================
 
 업데이트
@@ -6,6 +6,18 @@
 기존 EquipLink를 종료하고 ZIP의 압축을 푼 뒤 EquipLink.exe를 실행하세요.
 설비·FTP 사이트맵·저장된 로그인 정보·테마를 그대로 읽습니다.
 settings.json을 삭제하거나 다시 가져올 필요가 없습니다.
+
+1.8.6 MIT 라이선스 공개 · AI·스크립트 연동
+------------------------------------------
+- MIT 라이선스로 공개합니다. 누구나 소스를 받아 고쳐 쓰고 고친 버전을 나눠 줄 수 있습니다.
+  나눠 줄 때는 배포본의 LICENSE.txt와 외부 구성요소 고지문을 함께 두세요.
+  고쳐 쓰는 방법은 소스의 CUSTOMIZING.md에 있습니다.
+- EquipLink.exe 옆의 EquipLink-cli.cmd로 설비 목록 · FTP 사이트 · 명령 모음 · 최근 접속 ·
+  전송 기록 · 세션 로그를 JSON으로 읽을 수 있습니다. 읽기 전용이라 설정을 바꾸거나 설비에
+  접속하지 않고, 저장된 비밀번호는 출력하지 않습니다. 명령 목록: EquipLink-cli.cmd help
+- 화면의 모든 버튼 · 입력칸 · 목록에 이름(UI Automation)을 붙였습니다. 아이콘만 있던 버튼도
+  화면 낭독기 · 자동화 도구 · 화면 조작형 AI가 찾을 수 있습니다.
+- 기능 동작과 저장 형식은 1.8.5와 같습니다. 기존 설정을 그대로 사용합니다.
 
 1.8.5 원격 데스크톱 전환 후 검은 화면 수정
 ------------------------------------------
@@ -367,7 +379,7 @@ Ctrl+Enter           명령 입력창의 내용을 현재 터미널에 실행
 실행
 ----
 배포 ZIP의 압축을 푼 뒤 같은 폴더의 EquipLink.exe를 실행하세요.
-원본 작업 폴더에서는 artifacts\portable-v1.8.5\EquipLink.exe에 있습니다.
+원본 작업 폴더에서는 artifacts\portable-v1.8.6\EquipLink.exe에 있습니다.
 설치와 별도 .NET 런타임이 필요 없는 Windows x64 프로그램입니다.
 Windows 10/11 x64를 대상으로 만들었습니다. 관리자 권한은 필요하지 않습니다.
 공식 PuTTY 0.85 엔진이 실행 파일에 포함되어 있습니다.
@@ -507,7 +519,10 @@ UTF-8/CP949 자동 감지, UTF-8 지원 응답이 없는 서버, 직접 지정 �
 
 출처 및 라이선스
 ----------------
-PuTTY 0.85: https://www.chiark.greenend.org.uk/~sgtatham/putty/releases/0.85.html
+EquipLink: MIT 라이선스. 전문은 배포본의 LICENSE.txt에 있습니다.
+누구나 소스를 받아 고쳐 쓰고 나눠 줄 수 있습니다. 나눠 줄 때는 LICENSE.txt와 아래 고지문을 함께 두세요.
+소스: https://github.com/zenkac/CustomPutty
+PuTTY 0.85:https://www.chiark.greenend.org.uk/~sgtatham/putty/releases/0.85.html
 공식 SHA-256: https://the.earth.li/~sgtatham/putty/0.85/sha256sums
 포함된 putty.exe SHA-256:
 d01fdb5aae8f112526040a39b0bfb9e27d813003178645e65f8d1cfdb2a26c87
@@ -524,7 +539,8 @@ EquipLink는 PuTTY/Xming/MobaXterm 개발사의 공식 제품이 아닙니다.
 소스 빌드
 ---------
 .NET 10 SDK가 있는 Windows에서 프로젝트 폴더의 build.ps1 -Portable 실행.
-소스: src\  /  결과: artifacts\portable-v1.8.5\EquipLink.exe
+소스: src\  /  결과: artifacts\portable-v<버전>\EquipLink.exe (버전은 src\EquipLink.csproj의 Version)
 WPF와 내장 PuTTY를 사용하며 SFTP는 SSH.NET 2026.0.0을 사용합니다. NuGet 버전은 src\packages.lock.json에 기록됩니다.
+화면·기능을 고쳐 쓰는 방법, 코드 지도, 인터넷이 막힌 PC에서 빌드하는 방법은 소스의 CUSTOMIZING.md를 참고하세요.
 
 
