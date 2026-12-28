@@ -142,6 +142,12 @@ public sealed class SessionPane : Grid
         try{var target=Equipment.Copy();var saved=SavedCredentialSource();target.EncryptedPassword=saved.EncryptedPassword;target.AutoLogin=saved.AutoLogin;await Host.StartAsync(target,preferences);overlay.Text=Host.External?"별도 PuTTY 창에서 작업 중입니다.":"";if(Host.External)Host.Visibility=Visibility.Collapsed;}
         catch(Exception exception){overlay.Text=exception.Message;Host.Visibility=Visibility.Collapsed;sessionState.Text="시작 실패 · 재연결을 눌러 다시 시도하세요";throw;}
     }
+    /// <summary>Continues a terminal that another workspace process released.</summary>
+    internal async Task AdoptAsync(SessionHandover item)
+    {
+        await Host.AdoptAsync(item);overlay.Text=Host.External?"별도 PuTTY 창에서 작업 중입니다.":"";if(Host.External)Host.Visibility=Visibility.Collapsed;
+    }
+    internal void ShowEnded(string message){overlay.Text=message;sessionState.Text=message;paneHead.ToolTip=message;Host.Visibility=Visibility.Collapsed;}
     private async Task RunSafe(Func<Task> action){try{await action();}catch(Exception e){Ui.Error(e);}}
     public Task OpenXtermAsync()=>ExecuteGuiAsync(false);
     public void SetActive(bool value){paneHead.Background=Ui.Brush(value?"#203039":"#17212D");paneHead.BorderBrush=Ui.Brush(value?"#5DD6BE":"#2A394A");}

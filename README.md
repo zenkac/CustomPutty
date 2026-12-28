@@ -8,12 +8,13 @@ PuTTY 기반 Telnet/SSH, Xming 실행 연동, FTP 파일 관리, SSH Browser를 
 
 ## 다운로드
 
-**[Windows x64 실행파일 ZIP 다운로드](https://github.com/zenkac/CustomPutty/releases/download/v1.8.6/EquipLink-v1.8.6-Windows-x64.zip)** · [릴리스 목록](https://github.com/zenkac/CustomPutty/releases)
+**[Windows x64 실행파일 ZIP 다운로드](https://github.com/zenkac/CustomPutty/releases/download/v1.8.7/EquipLink-v1.8.7-Windows-x64.zip)** · [릴리스 목록](https://github.com/zenkac/CustomPutty/releases)
+
+v1.8.7은 원격 데스크톱을 끊고 PC 앞에서 다시 로그인한 뒤 화면이 까맣게 남고 종료 확인창도 보이지 않던 문제를 다시 고쳤습니다.
+전환하는 동안에는 화면을 그리지 않고, 그래도 화면 표시가 멈추면 터미널 연결을 유지한 채 창을 새로 엽니다.
 
 v1.8.6은 MIT 라이선스로 공개하고, 고쳐 쓰기 안내([CUSTOMIZING.md](CUSTOMIZING.md))를 더했습니다.
 스크립트와 AI가 설비 목록·세션 로그를 JSON으로 읽는 `EquipLink-cli.cmd`와, 모든 버튼·입력칸에 붙인 화면 이름도 들어 있습니다.
-
-v1.8.5는 원격 데스크톱으로 쓰다가 PC 앞에서 다시 로그인하면 터미널을 뺀 나머지 화면이 까맣게 남던 문제를 고쳤습니다.
 
 v1.8.4는 상단 [연습]에서 vi 편집기와 리눅스 터미널 명령어를 기초 · 중급 · 고급으로 연습할 수 있게 했습니다.
 vi 는 매크로 · 레지스터 · `=` 자동 정렬 · 블록 선택 · `:colo ron` 같은 고급 기능까지, 터미널은 연습용 가상 서버에서
@@ -113,6 +114,12 @@ JSON 명령줄과 화면 컨트롤 이름 검사는 다음과 같이 실행합�
 
 ```powershell
 .\tests\test.ps1 -Suite cli,a11y
+```
+
+화면 표시가 멈춘 뒤의 복구 검사(`render`)는 시험 프로세스 안에서 WPF 렌더 스레드를 실제로 멈춥니다.
+
+```powershell
+.\tests\test.ps1 -Suite render
 ```
 
 SSH/SFTP 및 로그인 검사는 Python과 Paramiko가 추가로 필요합니다.

@@ -109,18 +109,7 @@ public sealed class TerminalHost : HwndHost
             process=Process.Start(PuttyService.StartInfo(path,savedSession,External,useLogin&&equipment.IsSsh?loginPipe!.Path:null)) ?? throw new InvalidOperationException("터미널을 실행하지 못했습니다.");
             loginPipe?.SetProcess(process.Id);
             var launchedProcess=process;
-            var launchedSession=savedSession;
-            process.EnableRaisingEvents=true;
-            process.Exited+=(_,_)=>Dispatcher.BeginInvoke(()=>
-            {
-                if(!closing && ReferenceEquals(process,launchedProcess))
-                {
-                    RemoveActivationHook();
-                    DisposeLogin();
-                    StateChanged?.Invoke("세션 프로세스 종료 · 다시 연결할 수 있습니다");
-                }
-                PuttyService.Cleanup(launchedSession);
-            });
+            WatchExit(launchedProcess,savedSession);
             var discovered=await FindTerminalAsync(launchedProcess);
             if(disposed || generation!=launchGeneration) return;
             terminal=discovered;
@@ -129,25 +118,7 @@ public sealed class TerminalHost : HwndHost
             originalExStyle=Native.GetWindowLongPtr(terminal,-20).ToInt64();
             string openedState=loginNotice??(useLogin?"저장된 정보로 자동 로그인 · 인증 결과는 터미널에서 확인하세요":"세션 창 열림 · 로그인은 터미널에서 진행하세요");
             if(External) { Native.ShowWindow(terminal,5); StateChanged?.Invoke(openedState); return; }
-            // PuTTY restores its caption and resize frame on every SIZE_RESTORED
-            // (windows-window.c: clear_full_screen). Keep those native styles and
-            // crop the non-client furniture outside our clipping container instead
-            // of repeatedly fighting its resize handler. Show only after sizing.
-            Native.ShowWindow(terminal,0);
-            long childStyle=(originalStyle & ~(0x80000000L|0x00080000L|0x00020000L|0x00010000L|0x10000000L|0x20000000L|0x01000000L)) | 0x40000000L;
-            Native.SetWindowLongPtr(terminal,-16,new IntPtr(childStyle));
-            // Ancestor mouse notifications are how the host observes clicks in
-            // PuTTY's native client area, even when the shell is already active.
-            Native.SetWindowLongPtr(terminal,-20,new IntPtr(originalExStyle & ~(0x00040000L|0x00000100L|0x00000200L|0x00000004L)));
-            var oldParent=Native.SetParent(terminal,container);
-            int error=Marshal.GetLastWin32Error();
-            if(oldParent==IntPtr.Zero && error!=0)
-            {
-                External=true; Native.SetWindowLongPtr(terminal,-16,new IntPtr(originalStyle)); Native.SetWindowLongPtr(terminal,-20,new IntPtr(originalExStyle)); Native.ShowWindow(terminal,5);
-                StateChanged?.Invoke("탭 삽입을 지원하지 않아 별도 터미널 창으로 열었습니다"); return;
-            }
-            Native.SetWindowPos(terminal,IntPtr.Zero,0,0,0,0,0x0020|0x0001|0x0002|0x0004|0x0010);
-            RefreshViewport();
+            if(!Embed()) { StateChanged?.Invoke("탭 삽입을 지원하지 않아 별도 터미널 창으로 열었습니다"); return; }
             FocusTerminal(); StateChanged?.Invoke(openedState);
         }
         catch
@@ -156,6 +127,97 @@ public sealed class TerminalHost : HwndHost
             if(disposed || generation!=launchGeneration) return;
             CloseSession(); throw;
         }
+    }
+    private void WatchExit(Process target,string? session)
+    {
+        target.EnableRaisingEvents=true;
+        target.Exited+=(_,_)=>Dispatcher.BeginInvoke(()=>
+        {
+            if(!closing && ReferenceEquals(process,target))
+            {
+                RemoveActivationHook();
+                DisposeLogin();
+                StateChanged?.Invoke("세션 프로세스 종료 · 다시 연결할 수 있습니다");
+            }
+            PuttyService.Cleanup(session);
+        });
+    }
+    /// <summary>Moves the PuTTY window into this host. False when Windows refused; it then stays a window of its own.</summary>
+    private bool Embed()
+    {
+        // PuTTY restores its caption and resize frame on every SIZE_RESTORED
+        // (windows-window.c: clear_full_screen). Keep those native styles and
+        // crop the non-client furniture outside our clipping container instead
+        // of repeatedly fighting its resize handler. Show only after sizing.
+        Native.ShowWindow(terminal,0);
+        long childStyle=(originalStyle & ~(0x80000000L|0x00080000L|0x00020000L|0x00010000L|0x10000000L|0x20000000L|0x01000000L)) | 0x40000000L;
+        Native.SetWindowLongPtr(terminal,-16,new IntPtr(childStyle));
+        // Ancestor mouse notifications are how the host observes clicks in
+        // PuTTY's native client area, even when the shell is already active.
+        Native.SetWindowLongPtr(terminal,-20,new IntPtr(originalExStyle & ~(0x00040000L|0x00000100L|0x00000200L|0x00000004L)));
+        var oldParent=Native.SetParent(terminal,container);
+        int error=Marshal.GetLastWin32Error();
+        if(oldParent==IntPtr.Zero && error!=0)
+        {
+            External=true; Native.SetWindowLongPtr(terminal,-16,new IntPtr(originalStyle)); Native.SetWindowLongPtr(terminal,-20,new IntPtr(originalExStyle)); Native.ShowWindow(terminal,5);
+            return false;
+        }
+        Native.SetWindowPos(terminal,IntPtr.Zero,0,0,0,0,0x0020|0x0001|0x0002|0x0004|0x0010);
+        RefreshViewport();
+        return true;
+    }
+    /// <summary>
+    /// Lets go of a running terminal so that a new workspace process can take it over. PuTTY keeps
+    /// running, hidden, and its connection is not touched. Null when there is nothing to hand over.
+    /// </summary>
+    /// <param name="relays">Receives a task for each PuTTY whose output log is written through this process.</param>
+    internal SessionHandover? Release(List<Task> relays)
+    {
+        if(!HasProcess || terminal==IntPtr.Zero || !Native.IsWindow(terminal)) { CloseSession(); return null; }
+        var item=new SessionHandover
+        {
+            Alive=true,ProcessId=process!.Id,ProcessStarted=process.StartTime.ToUniversalTime().Ticks,Window=terminal.ToInt64(),
+            Style=originalStyle,ExStyle=originalExStyle,External=External,LogFile=LogFile
+        };
+        // Only Telnet automatic login sends PuTTY's log through a pipe that this process copies to the file.
+        bool relay=loginPrompts!=null && LogFile!=null;
+        launchGeneration++;
+        CancelAutoLogin();
+        RemoveActivationHook();
+        if(!External)
+        {
+            Native.ShowWindow(terminal,0);
+            Native.SetParent(terminal,IntPtr.Zero);
+            Native.SetWindowLongPtr(terminal,-16,new IntPtr(originalStyle & ~0x10000000L)); // stays hidden
+            Native.SetWindowLongPtr(terminal,-20,new IntPtr(originalExStyle));
+        }
+        // PuTTY read its saved session when it started.
+        PuttyService.Cleanup(savedSession); savedSession=null;
+        if(relay) relays.Add(process.WaitForExitAsync());
+        // The pipe is left open: it serves the relay, and otherwise ends with this process.
+        loginPipe=null; loginTimer=null; loginPrompts=null; process=null; terminal=IntPtr.Zero;
+        return item;
+    }
+    /// <summary>Takes over a PuTTY window that another workspace process released.</summary>
+    internal async Task AdoptAsync(SessionHandover item)
+    {
+        await loaded.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        if(disposed || process!=null) throw new InvalidOperationException("이미 열린 세션입니다.");
+        Process found;
+        try { found=Process.GetProcessById(item.ProcessId); }
+        catch(ArgumentException) { throw new InvalidOperationException("PuTTY가 이미 종료되었습니다."); }
+        var window=new IntPtr(item.Window);
+        var name=new StringBuilder(100); Native.GetClassName(window,name,name.Capacity);
+        Native.GetWindowThreadProcessId(window,out uint owner);
+        // Process and window numbers are reused by Windows; take over exactly the terminal that was released.
+        if(found.HasExited || owner!=(uint)item.ProcessId || name.ToString()!="PuTTY" || found.StartTime.ToUniversalTime().Ticks!=item.ProcessStarted)
+        { found.Dispose(); throw new InvalidOperationException("넘겨받을 PuTTY 창을 찾지 못했습니다."); }
+        launchGeneration++;
+        process=found; terminal=window; originalStyle=item.Style; originalExStyle=item.ExStyle; External=item.External; LogFile=item.LogFile;
+        WatchExit(found,null);
+        InstallActivationHook(found.Id);
+        if(!External) Embed();
+        StateChanged?.Invoke(External?"별도 PuTTY 창에서 작업 중입니다":"연결을 유지한 채 터미널을 옮겨 왔습니다");
     }
     private static async Task<IntPtr> FindTerminalAsync(Process process)
     {

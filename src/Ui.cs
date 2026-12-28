@@ -144,7 +144,7 @@ public static class Ui
     {
         if(App.IsTesting)throw exception;
         var owner=Application.Current?.Windows.OfType<Window>().FirstOrDefault(w=>w.IsActive&&w.IsVisible)??Application.Current?.MainWindow;
-        if(owner==null||!owner.IsVisible){MessageBox.Show(exception.Message,Product.Name,MessageBoxButton.OK,MessageBoxImage.Warning);return;}
+        if(owner==null||!owner.IsVisible){Dialogs.Native(exception.Message,MessageBoxButton.OK,MessageBoxImage.Warning);return;}
         Dialogs.Notice(owner,"확인이 필요합니다",exception.Message);
     }
     public static void Copy(string text) { try{Clipboard.SetText(text);}catch(Exception exception){Error(exception);} }

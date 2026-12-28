@@ -29,10 +29,23 @@ public sealed class FormDialog : Window
 
 public static class Dialogs
 {
+    private static int nativeOpen;
+    /// <summary>A native message box is waiting for an answer.</summary>
+    internal static bool NativeOpen=>nativeOpen>0;
+    /// <summary>Tests answer native questions here.</summary>
+    internal static Func<string,MessageBoxButton,MessageBoxResult>? NativeForTest { get; set; }
+    /// <summary>Message box drawn by Windows itself. It stays readable when WPF can no longer draw (see RenderRecovery).</summary>
+    internal static MessageBoxResult Native(string message,MessageBoxButton buttons,MessageBoxImage image,MessageBoxResult preset=MessageBoxResult.None,string? title=null)
+    {
+        if(NativeForTest!=null)return NativeForTest(message,buttons);
+        nativeOpen++;
+        try{return MessageBox.Show(message,title??Product.Name,buttons,image,preset);}
+        finally{nativeOpen--;}
+    }
     /// <summary>Themed yes/no confirmation. Destructive actions keep Cancel as the default button.</summary>
     public static bool Confirm(Window? owner,string title,string message,string accept="확인",bool danger=false)
     {
-        if(owner==null||!owner.IsVisible)return MessageBox.Show(message,title,MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes;
+        if(owner==null||!owner.IsVisible||!RenderRecovery.Check())return Native(message,MessageBoxButton.YesNo,MessageBoxImage.Question,danger?MessageBoxResult.No:MessageBoxResult.Yes,title)==MessageBoxResult.Yes;
         var dialog=new FormDialog(owner,title,460,compact:true);
         dialog.Body.Children.Add(Ui.Text(message,13,"#DCE5F0"));
         var cancel=Ui.Button("취소",()=>dialog.DialogResult=false);cancel.Name="ConfirmCancel";cancel.IsCancel=true;
@@ -45,6 +58,7 @@ public static class Dialogs
     /// <summary>Themed notice with a copy action, used for errors and warnings.</summary>
     public static void Notice(Window owner,string title,string message)
     {
+        if(!RenderRecovery.Check()){Native(message,MessageBoxButton.OK,MessageBoxImage.Warning,title:title);return;}
         var dialog=new FormDialog(owner,title,460,compact:true);
         dialog.Body.Children.Add(Ui.Text(message,13,"#DCE5F0"));
         var copy=Ui.Button("내용 복사",()=>Ui.Copy(message));

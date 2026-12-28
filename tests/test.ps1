@@ -10,7 +10,7 @@ if(-not $Executable){
     $Executable=Join-Path $taskRoot "artifacts\portable-v$taskVersion\EquipLink.exe"
 }
 $taskExe=(Resolve-Path -LiteralPath $Executable).Path
-$taskAllowed=@('self','dialog','login','smoke','focus','theme','ftp','ftp-tools','ftp-ui','ftp-drag','ftp-explorer','ftp-delete','sftp','vi','shell','cli','a11y')
+$taskAllowed=@('self','dialog','login','smoke','focus','theme','ftp','ftp-tools','ftp-ui','ftp-drag','ftp-explorer','ftp-delete','sftp','vi','shell','cli','a11y','render')
 $taskPreviousFixture=$env:EQUIPLINK_SFTP_FIXTURE
 $env:EQUIPLINK_SFTP_FIXTURE=Join-Path $PSScriptRoot 'sftp-fixture.py'
 $taskRun=Get-Date -Format 'yyyyMMdd-HHmmss-fff'

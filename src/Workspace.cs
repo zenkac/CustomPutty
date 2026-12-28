@@ -41,7 +41,7 @@ public sealed partial class MainWindow : Window
     public MainWindow(AppStore data,bool preview=false)
     {
         Ui.ApplyWindowTheme(this);
-        Activated+=(_,_)=>RenderRecovery.OnActivated();
+        Activated+=(_,_)=>RenderRecovery.Check();
         store=data;ftpSession=new(store);ftpQueue=new(store);this.preview=preview;Title=Product.Name+" "+AppVersion+" · 설비 워크스페이스";Width=1440;Height=940;MinWidth=900;MinHeight=560;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         root.Background=Ui.Brush("#111923");root.ColumnDefinitions.Add(new(){Width=new GridLength(224)});root.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});root.RowDefinitions.Add(new(){Height=GridLength.Auto});
@@ -232,7 +232,9 @@ public sealed partial class MainWindow : Window
     private bool closingTransfers,closeConfirmed;
     private async void OnClosing(object? sender,CancelEventArgs e)
     {
-        if(closingTransfers){e.Cancel=true;return;}
+        if(closingTransfers||handingOver){e.Cancel=true;return;}
+        // Once WPF cannot draw, the confirmation below is a native message box instead of a blank dialog.
+        RenderRecovery.Check();
         int count=sessions.Count(s=>s.Host.HasProcess);
         if(!closeConfirmed&&(count>0||ftpQueue.HasPending)&&!Dialogs.Confirm(this,Product.Name+" 종료",$"열려 있는 터미널 {count}개"+(ftpQueue.HasPending?"와 진행 중인 FTP 전송을 종료하고 EquipLink를 닫을까요?":"를 종료하고 EquipLink를 닫을까요?"),"종료",true)){e.Cancel=true;return;}
         if(ftpQueue.HasPending)
@@ -243,6 +245,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         statusTimer.Stop();ftpWorkspace?.Dispose();sftpBrowserPanel?.Dispose();ftpQueue.Dispose();ftpSession.Dispose();foreach(var p in sessions){p.Sftp.Dispose();p.Host.CloseSession();}
+        if(RenderRecovery.Dead)RenderRecovery.ExitSoon();
     }
     private void SetStatus(string text){footer.Text=text;footer.ToolTip=text;}
     internal async Task<SessionPane> ConnectForTestAsync(Equipment e){await ConnectSafeAsync(e);return sessions[^1];}
@@ -251,7 +254,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Fit every embedded PuTTY window to its pane again (after a session or display change).</summary>
     internal void RefreshTerminalViewports(){foreach(var pane in sessions)pane.Host.RefreshViewport();}
     internal IReadOnlyList<SessionPane> VisiblePanesForTest=>showingHome?[]:zoomed!=null?[zoomed]:slots.ToArray();internal SessionPane? ActiveForTest=>active;internal bool FocusModeForTest=>focusMode;internal double SidebarWidthForTest=>root.ColumnDefinitions[0].Width.Value;
-    internal void ToggleSidebarForTest()=>ToggleSidebar();internal void ToggleFocusForTest()=>ToggleFocus();internal void ToggleZoomForTest(SessionPane p)=>ToggleZoom(p);internal void CloseForTest(SessionPane p)=>CloseTab(p,false);
+    internal void ToggleSidebarForTest()=>ToggleSidebar();internal void ToggleFocusForTest()=>ToggleFocus();internal void ToggleZoomForTest(SessionPane p)=>ToggleZoom(p);internal SessionPane PaneForTest(int index)=>sessions[index];internal void CloseForTest(SessionPane p)=>CloseTab(p,false);
 }
 
 

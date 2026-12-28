@@ -19,14 +19,19 @@ public partial class App : Application
             Shutdown(Cli.Execute(e.Args[1..]));
             return;
         }
-        IsTesting = e.Args.Any(a => a.StartsWith("--"));
+        // "--resume <file>": started by RenderRecovery to continue a workspace that could no longer draw.
+        int resumeAt = Array.IndexOf(e.Args, "--resume");
+        IsTesting = resumeAt < 0 && e.Args.Any(a => a.StartsWith("--"));
         // Before any window exists: keeps the UI drawable across remote desktop session switches.
         RenderRecovery.Install(this);
         DispatcherUnhandledException += (_, args) =>
         {
-            try { File.AppendAllText(Path.Combine(AppPaths.Root, "errors.log"), DateTime.Now + " " + args.Exception + Environment.NewLine); } catch { }
-            if (!IsTesting) MessageBox.Show("작업을 완료하지 못했습니다.\n" + args.Exception.Message, Product.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
             args.Handled = true;
+            // Once drawing has stopped, almost every window message reports it again: record the first one only.
+            bool known = RenderRecovery.Dead, render = RenderRecovery.Handle(args.Exception);
+            if (render && known) return;
+            try { File.AppendAllText(Path.Combine(AppPaths.Root, "errors.log"), DateTime.Now + " " + args.Exception + Environment.NewLine); } catch { }
+            if (!IsTesting && !render) Dialogs.Native("작업을 완료하지 못했습니다.\n" + args.Exception.Message, MessageBoxButton.OK, MessageBoxImage.Warning);
         };
         try
         {
@@ -42,6 +47,14 @@ public partial class App : Application
                 AppPaths.OverrideRoot=Path.GetFullPath(e.Args.ElementAtOrDefault(1)??"login-test-data");
                 Directory.CreateDirectory(AppPaths.Root);ShutdownMode=ShutdownMode.OnExplicitShutdown;
                 await LoginTests.RunAsync();Shutdown(0);return;
+            }
+            if(e.Args.Contains("--render-test")||e.Args.Contains("--render-resume")||e.Args.Contains("--render-close"))
+            {
+                AppPaths.OverrideRoot=Path.GetFullPath(e.Args.ElementAtOrDefault(1)??"render-test-data");
+                Directory.CreateDirectory(AppPaths.Root);ShutdownMode=ShutdownMode.OnExplicitShutdown;
+                if(e.Args[0]=="--render-close"){await RenderTests.CloseAsync();return;}
+                if(e.Args[0]=="--render-resume")await RenderTests.ResumeAsync(e.Args[2]);else await RenderTests.RunAsync();
+                Shutdown(0);return;
             }
             if(e.Args.Contains("--vi-test"))
             {
@@ -162,8 +175,14 @@ public partial class App : Application
             }
             var store = AppStore.Load();
             ThemeService.Apply(store.Settings.ThemeId);
-            MainWindow = new MainWindow(store);
-            MainWindow.Show();
+            var resume = resumeAt >= 0 ? WorkspaceHandover.Take(e.Args.ElementAtOrDefault(resumeAt + 1) ?? "") : null;
+            // Without its file there is nothing to continue; the old process then shows the terminals itself.
+            if (resumeAt >= 0 && resume == null) { Shutdown(1); return; }
+            var main = new MainWindow(store);
+            MainWindow = main;
+            if (resume != null) main.PrepareResume(resume);
+            main.Show();
+            if (resume != null) await main.ResumeAsync(resume);
         }
         catch (Exception exception)
         {
@@ -173,6 +192,8 @@ public partial class App : Application
         }
     }
     protected override void OnExit(ExitEventArgs e){instanceMutex?.Dispose();base.OnExit(e);}
+    /// <summary>Lets the process that continues this workspace become the one that owns the data folder.</summary>
+    internal void ReleaseInstance(){instanceMutex?.Dispose();instanceMutex=null;}
     /// <summary>One workspace per data folder; the name is derived from the folder path.</summary>
     internal static string InstanceMutexName(string root)=>@"Local\EquipLink-"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(root.ToUpperInvariant())))[..16];
     /// <summary>True while a workspace window owns the data folder.</summary>

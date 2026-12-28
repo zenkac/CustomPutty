@@ -53,6 +53,7 @@ cd CustomPutty
 | vi·터미널 연습 | `src/Vi*.cs`, `src/Shell*.cs` |
 | 테마 색 | `src/Themes.cs` |
 | 공통 버튼·입력칸 모양 | `src/Ui.cs` |
+| 원격 데스크톱 전환·화면 멈춤 복구 | `src/RenderRecovery.cs`, `src/WorkspaceHandover.cs` |
 | 비밀번호 암호화 (DPAPI) | `src/CredentialProtector.cs` |
 | JSON 명령줄 | `src/Cli.cs` |
 | 자동 테스트 | `src/*Tests.cs`, `tests/test.ps1` |
